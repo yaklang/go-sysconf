@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 //go:build darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris
-// +build darwin dragonfly freebsd linux netbsd openbsd solaris
 
 package sysconf_test
 
@@ -48,22 +47,29 @@ func TestOpenMax(t *testing.T) {
 	}
 }
 
-func TestGetconf(t *testing.T) {
-	testCases := []struct {
-		goVar int
-		name  string
-	}{
-		{sysconf.SC_CLK_TCK, "CLK_TCK"},
-		{sysconf.SC_HOST_NAME_MAX, "HOST_NAME_MAX"},
-		{sysconf.SC_PAGE_SIZE, "PAGE_SIZE"},
+func TestSysconfInvalidParameter(t *testing.T) {
+	_, err := sysconf.Sysconf(-1)
+	if err == nil {
+		t.Fatal("Sysconf(-1) returned nil error")
 	}
+}
 
+func TestSysconfGetconf(t *testing.T) {
 	getconf, err := exec.LookPath("getconf")
 	if err != nil {
 		t.Skipf("getconf not found in PATH: %v", err)
 	}
 
-	for _, tc := range testCases {
+	for _, tc := range []struct {
+		goVar int
+		name  string
+	}{
+		{sysconf.SC_CLK_TCK, "CLK_TCK"},
+		{sysconf.SC_HOST_NAME_MAX, "HOST_NAME_MAX"},
+		{sysconf.SC_LOGIN_NAME_MAX, "LOGIN_NAME_MAX"},
+		{sysconf.SC_NGROUPS_MAX, "NGROUPS_MAX"},
+		{sysconf.SC_PAGE_SIZE, "PAGE_SIZE"},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cmd := exec.Command(getconf, tc.name)
 			var out bytes.Buffer
@@ -82,7 +88,7 @@ func TestGetconf(t *testing.T) {
 				t.Errorf("Sysconf(%s/%d): %v", tc.name, tc.goVar, err)
 			}
 			if got != want {
-				t.Errorf("Sysconf(%v/%d) returned %v, want %v", tc.name, tc.goVar, got, want)
+				t.Errorf("Sysconf(%s/%d) returned %v, want %v", tc.name, tc.goVar, got, want)
 			}
 		})
 	}

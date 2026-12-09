@@ -3,9 +3,10 @@
 // license that can be found in the LICENSE file.
 
 //go:build darwin || dragonfly || freebsd || linux || openbsd
-// +build darwin dragonfly freebsd linux openbsd
 
 package sysconf
+
+import "golang.org/x/sys/unix"
 
 func sysconfPOSIX(name int) (int64, error) {
 	switch name {
@@ -79,5 +80,5 @@ func sysconfPOSIX(name int) (int64, error) {
 	case SC_2_VERSION:
 		return _POSIX2_VERSION, nil
 	}
-	return -1, errInvalid
+	return -1, unix.EINVAL
 }

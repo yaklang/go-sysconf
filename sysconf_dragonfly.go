@@ -58,17 +58,21 @@ func sysconf(name int) (int64, error) {
 	case SC_RTSIG_MAX:
 		return yesno(sysctl32("p1003_1b.rtsig_max")), nil
 	case SC_SEM_NSEMS_MAX:
-		return -1, nil
+		return yesno(sysctl32("p1003_1b.sem_nsems_max")), nil
 	case SC_SEM_VALUE_MAX:
-		return -1, nil
+		return _SEM_VALUE_MAX, nil
 	case SC_SIGQUEUE_MAX:
 		return yesno(sysctl32("p1003_1b.sigqueue_max")), nil
 	case SC_STREAM_MAX:
 		var rlim unix.Rlimit
 		if err := unix.Getrlimit(unix.RLIMIT_NOFILE, &rlim); err == nil {
-			if rlim.Cur != unix.RLIM_INFINITY {
-				return rlim.Cur, nil
+			if rlim.Cur == unix.RLIM_INFINITY || rlim.Cur > _LONG_MAX {
+				return -1, nil
+			} else if rlim.Cur > _SHRT_MAX {
+				return _SHRT_MAX, nil
 			}
+
+			return rlim.Cur, nil
 		}
 		return -1, nil
 	case SC_THREAD_DESTRUCTOR_ITERATIONS:
@@ -86,9 +90,9 @@ func sysconf(name int) (int64, error) {
 	case SC_TIMER_MAX:
 		return yesno(sysctl32("p1003_1b.timer_max")), nil
 	case SC_TTY_NAME_MAX:
-		return pathconf(_PATH_DEV, _PC_NAME_MAX), nil
+		return pathconf(_PATH_DEV, PC_NAME_MAX)
 	case SC_TZNAME_MAX:
-		return pathconf(_PATH_ZONEINFO, _PC_NAME_MAX), nil
+		return pathconf(_PATH_ZONEINFO, PC_NAME_MAX)
 
 	case SC_ASYNCHRONOUS_IO:
 		if _POSIX_ASYNCHRONOUS_IO == 0 {
@@ -183,6 +187,8 @@ func sysconf(name int) (int64, error) {
 
 	case SC_2_CHAR_TERM:
 		return _POSIX2_CHAR_TERM, nil
+	case SC_2_FORT_RUN:
+		return _POSIX2_FORT_RUN, nil
 	case SC_2_PBS,
 		SC_2_PBS_ACCOUNTING,
 		SC_2_PBS_CHECKPOINT,

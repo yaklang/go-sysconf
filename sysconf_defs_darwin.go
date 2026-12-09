@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 //go:build ignore
-// +build ignore
 
 package sysconf
 
@@ -168,7 +167,6 @@ const (
 	_EXPR_NEST_MAX    = C.EXPR_NEST_MAX
 	_IOV_MAX          = C.IOV_MAX
 	_LINE_MAX         = C.LINE_MAX
-	_NAME_MAX         = C.NAME_MAX
 	_RE_DUP_MAX       = C.RE_DUP_MAX
 
 	_CLK_TCK = C.CLK_TCK
@@ -241,6 +239,7 @@ const (
 	_POSIX2_C_BIND    = C._POSIX2_C_BIND
 	_POSIX2_C_DEV     = C._POSIX2_C_DEV
 	_POSIX2_CHAR_TERM = C._POSIX2_CHAR_TERM
+	_POSIX2_FORT_RUN  = C._POSIX2_FORT_RUN
 	_POSIX2_LOCALEDEF = C._POSIX2_LOCALEDEF
 	_POSIX2_PBS       = C._POSIX2_PBS
 	_POSIX2_SW_DEV    = C._POSIX2_SW_DEV
@@ -258,14 +257,6 @@ const (
 
 	_PTHREAD_DESTRUCTOR_ITERATIONS = C.PTHREAD_DESTRUCTOR_ITERATIONS
 	_PTHREAD_KEYS_MAX              = C.PTHREAD_KEYS_MAX
-	_PTHREAD_STACK_MIN             = C.PTHREAD_STACK_MIN
-)
-
-// pathconf
-const (
-	_PC_NAME_MAX = C._PC_NAME_MAX
-
-	_PATH_ZONEINFO = C._PATH_ZONEINFO
 )
 
 // integer sizes (Go only supports 64 bit targets amd64 and arm64 on darwin, so
@@ -277,4 +268,29 @@ const (
 	_LONG_MAX = C.LONG_MAX
 
 	sizeofOffT = C.sizeofOffT
+)
+
+// pathconf
+const (
+	PC_LINK_MAX           = C._PC_LINK_MAX
+	PC_MAX_CANON          = C._PC_MAX_CANON
+	PC_NAME_MAX           = C._PC_NAME_MAX
+	PC_PATH_MAX           = C._PC_PATH_MAX
+	PC_PIPE_BUF           = C._PC_PIPE_BUF
+	PC_CHOWN_RESTRICTED   = C._PC_CHOWN_RESTRICTED
+	PC_NO_TRUNC           = C._PC_NO_TRUNC
+	PC_VDISABLE           = C._PC_VDISABLE
+	PC_2_SYMLINKS         = C._PC_2_SYMLINKS
+	PC_ALLOC_SIZE_MIN     = C._PC_ALLOC_SIZE_MIN
+	PC_ASYNC_IO           = C._PC_ASYNC_IO
+	PC_FILESIZEBITS       = C._PC_FILESIZEBITS
+	PC_PRIO_IO            = C._PC_PRIO_IO
+	PC_REC_INCR_XFER_SIZE = C._PC_REC_INCR_XFER_SIZE
+	PC_REC_MAX_XFER_SIZE  = C._PC_REC_MAX_XFER_SIZE
+	PC_REC_MIN_XFER_SIZE  = C._PC_REC_MIN_XFER_SIZE
+	PC_REC_XFER_ALIGN     = C._PC_REC_XFER_ALIGN
+	PC_SYMLINK_MAX        = C._PC_SYMLINK_MAX
+	PC_SYNC_IO            = C._PC_SYNC_IO
+
+	_PATH_ZONEINFO = C._PATH_ZONEINFO
 )

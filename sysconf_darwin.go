@@ -5,6 +5,7 @@
 package sysconf
 
 import (
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +22,21 @@ const (
 var uname struct {
 	sync.Once
 	macOSMajor int
+}
+
+func getMacOSMajor() int {
+	uname.Once.Do(func() {
+		var u unix.Utsname
+		err := unix.Uname(&u)
+		if err != nil {
+			return
+		}
+		rel := unix.ByteSliceToString(u.Release[:])
+		ver := strings.Split(rel, ".")
+		maj, _ := strconv.Atoi(ver[0])
+		uname.macOSMajor = maj
+	})
+	return uname.macOSMajor
 }
 
 // sysconf implements sysconf(4) as in the Darwin libc (derived from the FreeBSD
@@ -67,7 +83,7 @@ func sysconf(name int) (int64, error) {
 		if err := unix.Getrlimit(unix.RLIMIT_NOFILE, &rlim); err != nil {
 			return -1, nil
 		}
-		if rlim.Cur > unix.RLIM_INFINITY {
+		if rlim.Cur == unix.RLIM_INFINITY {
 			return -1, nil
 		}
 		if rlim.Cur > _LONG_MAX {
@@ -91,16 +107,20 @@ func sysconf(name int) (int64, error) {
 	case SC_THREAD_PRIO_PROTECT:
 		return _POSIX_THREAD_PRIO_PROTECT, nil
 	case SC_THREAD_STACK_MIN:
-		return _PTHREAD_STACK_MIN, nil
+		if runtime.GOARCH == "arm64" && getMacOSMajor() >= 23 {
+			// _PTHREAD_STACK_MIN changed in macOS 14, but on arm64 only.
+			return 0x4000, nil
+		}
+		return 0x2000, nil
 	case SC_THREAD_THREADS_MAX:
 		return -1, nil
 	case SC_TIMER_MAX:
 		return -1, nil
 	case SC_TTY_NAME_MAX:
 		// should be _PATH_DEV instead of "/"
-		return pathconf("/", _PC_NAME_MAX), nil
+		return pathconf("/", PC_NAME_MAX)
 	case SC_TZNAME_MAX:
-		return pathconf(_PATH_ZONEINFO, _PC_NAME_MAX), nil
+		return pathconf(_PATH_ZONEINFO, PC_NAME_MAX)
 
 	case SC_IPV6:
 		if _POSIX_IPV6 == 0 {
@@ -140,18 +160,7 @@ func sysconf(name int) (int64, error) {
 		}
 		return _POSIX_SEMAPHORES, nil
 	case SC_SPAWN:
-		uname.Once.Do(func() {
-			var u unix.Utsname
-			err := unix.Uname(&u)
-			if err != nil {
-				return
-			}
-			rel := unix.ByteSliceToString(u.Release[:])
-			ver := strings.Split(rel, ".")
-			maj, _ := strconv.Atoi(ver[0])
-			uname.macOSMajor = maj
-		})
-		if uname.macOSMajor < 22 {
+		if getMacOSMajor() < 22 {
 			return -1, nil
 		}
 		// macOS 13 (Ventura) and later
@@ -255,6 +264,8 @@ func sysconf(name int) (int64, error) {
 
 	case SC_2_CHAR_TERM:
 		return _POSIX2_CHAR_TERM, nil
+	case SC_2_FORT_RUN:
+		return _POSIX2_FORT_RUN, nil
 	case SC_2_PBS,
 		SC_2_PBS_ACCOUNTING,
 		SC_2_PBS_CHECKPOINT,
@@ -285,7 +296,10 @@ func sysconf(name int) (int64, error) {
 		return _XOPEN_XCU_VERSION, nil
 
 	case SC_PHYS_PAGES:
-		return sysctl64("hw.memsize") / int64(unix.Getpagesize()), nil
+		if mem := sysctl64("hw.memsize"); mem >= 0 {
+			return mem / int64(unix.Getpagesize()), nil
+		}
+		return -1, nil
 	case SC_NPROCESSORS_CONF:
 		fallthrough
 	case SC_NPROCESSORS_ONLN:

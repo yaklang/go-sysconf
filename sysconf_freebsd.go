@@ -93,9 +93,9 @@ func sysconf(name int) (int64, error) {
 	case SC_TIMER_MAX:
 		return yesno(sysctl32("p1003_1b.timer_max")), nil
 	case SC_TTY_NAME_MAX:
-		return pathconf(_PATH_DEV, _PC_NAME_MAX), nil
+		return pathconf(_PATH_DEV, PC_NAME_MAX)
 	case SC_TZNAME_MAX:
-		return pathconf(_PATH_ZONEINFO, _PC_NAME_MAX), nil
+		return pathconf(_PATH_ZONEINFO, PC_NAME_MAX)
 
 	case SC_IPV6:
 		if _POSIX_IPV6 == 0 {
@@ -167,7 +167,9 @@ func sysconf(name int) (int64, error) {
 	case SC_TYPED_MEMORY_OBJECTS:
 		return _POSIX_TYPED_MEMORY_OBJECTS, nil
 	case SC_VERSION:
-		// TODO(tk): FreeBSD libc uses sysctl(CTL_KERN, KERN_POSIX1)
+		if val, err := unix.SysctlUint32("kern.posix1version"); err == nil {
+			return int64(val), nil
+		}
 		return _POSIX_VERSION, nil
 
 		/* TODO(tk): these need GOARCH-dependent integer size checks
@@ -183,6 +185,8 @@ func sysconf(name int) (int64, error) {
 
 	case SC_2_CHAR_TERM:
 		return _POSIX2_CHAR_TERM, nil
+	case SC_2_FORT_RUN:
+		return _POSIX2_FORT_RUN, nil
 	case SC_2_PBS,
 		SC_2_PBS_ACCOUNTING,
 		SC_2_PBS_CHECKPOINT,

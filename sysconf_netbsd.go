@@ -25,15 +25,18 @@ const (
 	_POSIX2_UPE       = -1
 )
 
-var (
-	clktck     int64
-	clktckOnce sync.Once
-)
+var clktck = sync.OnceValue(func() int64 {
+	ci, err := unix.SysctlClockinfo("kern.clockrate")
+	if err != nil {
+		return -1
+	}
+	return int64(ci.Hz)
+})
 
 func sysconfPOSIX(name int) (int64, error) {
 	// NetBSD does not define all _POSIX_* values used in sysconf_posix.go
 	// The supported ones are handled in sysconf below.
-	return -1, errInvalid
+	return -1, unix.EINVAL
 }
 
 func sysconf(name int) (int64, error) {
@@ -42,7 +45,6 @@ func sysconf(name int) (int64, error) {
 	// Duplicate the relevant values here.
 
 	switch name {
-
 	// 1003.1
 	case SC_ARG_MAX:
 		return sysctl32("kern.argmax"), nil
@@ -55,13 +57,7 @@ func sysconf(name int) (int64, error) {
 		}
 		return -1, nil
 	case SC_CLK_TCK:
-		clktckOnce.Do(func() {
-			clktck = -1
-			if ci, err := unix.SysctlClockinfo("kern.clockrate"); err == nil {
-				clktck = int64(ci.Hz)
-			}
-		})
-		return clktck, nil
+		return clktck(), nil
 	case SC_NGROUPS_MAX:
 		return sysctl32("kern.ngroups"), nil
 	case SC_JOB_CONTROL:
@@ -76,8 +72,9 @@ func sysconf(name int) (int64, error) {
 		// sysctl("user.stream_max")
 		return _FOPEN_MAX, nil
 	case SC_TZNAME_MAX:
-		// sysctl("user.tzname_max")
-		return _NAME_MAX, nil
+		// sysctl("user.tzname_max"), returns the compile-time constant
+		// _TZNAME_MAXIMUM defined in <time.h>
+		return _TZNAME_MAXIMUM, nil
 	case SC_SAVED_IDS:
 		return yesno(sysctl32("kern.saved_ids")), nil
 	case SC_VERSION:
@@ -199,7 +196,10 @@ func sysconf(name int) (int64, error) {
 
 	// Linux/Solaris
 	case SC_PHYS_PAGES:
-		return sysctl64("hw.physmem64") / int64(unix.Getpagesize()), nil
+		if mem := sysctl64("hw.physmem64"); mem >= 0 {
+			return mem / int64(unix.Getpagesize()), nil
+		}
+		return -1, nil
 
 	// Native
 	case SC_SCHED_RT_TS:
@@ -229,7 +229,7 @@ func sysconf(name int) (int64, error) {
 		SC_THREAD_PROCESS_SHARED:
 		return -1, nil
 	case SC_TTY_NAME_MAX:
-		return pathconf(_PATH_DEV, _PC_NAME_MAX), nil
+		return pathconf(_PATH_DEV, PC_NAME_MAX)
 	case SC_TIMER_MAX:
 		return _POSIX_TIMER_MAX, nil
 	case SC_SEM_NSEMS_MAX:

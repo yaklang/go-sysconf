@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 //go:build ignore
-// +build ignore
 
 package sysconf
 
@@ -163,7 +162,6 @@ const (
 	_POSIX2_VERSION = C._POSIX2_VERSION
 
 	_FOPEN_MAX  = C.FOPEN_MAX
-	_NAME_MAX   = C.NAME_MAX
 	_RE_DUP_MAX = C.RE_DUP_MAX
 
 	_BC_BASE_MAX      = C.BC_BASE_MAX
@@ -177,12 +175,27 @@ const (
 	_GETGR_R_SIZE_MAX = C._GETGR_R_SIZE_MAX
 	_GETPW_R_SIZE_MAX = C._GETPW_R_SIZE_MAX
 
+	_TZNAME_MAXIMUM = C._TZNAME_MAXIMUM
+
 	_PATH_DEV      = C._PATH_DEV
 	_PATH_ZONEINFO = C._PATH_ZONEINFO
 
 	_PASSWORD_LEN = C._PASSWORD_LEN
 )
 
-// pathconf variables
-
-const _PC_NAME_MAX = C._PC_NAME_MAX
+// pathconf
+const (
+	PC_LINK_MAX         = C._PC_LINK_MAX
+	PC_MAX_CANON        = C._PC_MAX_CANON
+	PC_MAX_INPUT        = C._PC_MAX_INPUT
+	PC_NAME_MAX         = C._PC_NAME_MAX
+	PC_PATH_MAX         = C._PC_PATH_MAX
+	PC_PIPE_BUF         = C._PC_PIPE_BUF
+	PC_CHOWN_RESTRICTED = C._PC_CHOWN_RESTRICTED
+	PC_NO_TRUNC         = C._PC_NO_TRUNC
+	PC_VDISABLE         = C._PC_VDISABLE
+	PC_2_SYMLINKS       = C._PC_2_SYMLINKS
+	PC_FILESIZEBITS     = C._PC_FILESIZEBITS
+	PC_SYMLINK_MAX      = C._PC_SYMLINK_MAX
+	PC_SYNC_IO          = C._PC_SYNC_IO
+)
